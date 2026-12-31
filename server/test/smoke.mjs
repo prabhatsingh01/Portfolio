@@ -40,7 +40,7 @@ const password = 'smoke-test-password';
 const server = spawn(process.execPath, ['src/index.js'], {
   cwd: root, stdio: ['ignore', 'inherit', 'inherit'],
   env: { ...process.env, PORT, DATABASE_URL: databaseUrl, JWT_SECRET: 'x'.repeat(48), ADMIN_EMAIL: email, ADMIN_PASSWORD: password,
-    DATABASE_SSL: process.env.TEST_DATABASE_SSL || 'false', SMTP_HOST: '127.0.0.1', SMTP_PORT: '2525', SMTP_USER: '', NOTIFY_EMAIL: email, CLOUDINARY_URL: '', NODE_ENV: 'test', TRUST_PROXY: '1', SITE_URL: 'http://site.example.test' },
+    DATABASE_SSL: process.env.TEST_DATABASE_SSL || 'false', SMTP_HOST: '127.0.0.1', SMTP_PORT: '2525', SMTP_USER: '', NOTIFY_EMAIL: email, NODE_ENV: 'test', TRUST_PROXY: '1', SITE_URL: 'http://site.example.test' },
 });
 
 let cookie = '';
@@ -133,6 +133,8 @@ try {
     assert.match(image.data.url, /\.webp$/);
     const served = Buffer.from(await (await fetch(base + image.data.url)).arrayBuffer());
     assert.equal((await sharp(served).metadata()).width, 1600);
+    assert.ok(!fs.existsSync(path.join(root, 'uploads', path.basename(image.data.url))), 'uploads live in the database, not on disk');
+    assert.equal((await fetch(`${base}/uploads/missing.webp`)).status, 404);
     const pdf = await upload(Buffer.from('%PDF-1.4\n%test resume\n%%EOF'), 'cv.pdf');
     assert.equal(pdf.status, 201);
     assert.equal((await upload(Buffer.from('<script>alert(1)</script>'), 'evil.png')).status, 400);
@@ -233,5 +235,4 @@ try {
 } finally {
   server.kill();
   smtp.close();
-  for (const url of uploaded) fs.rmSync(path.join(root, 'uploads', path.basename(url)), { force: true });
 }

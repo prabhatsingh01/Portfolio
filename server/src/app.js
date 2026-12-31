@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
 import compression from 'compression';
@@ -7,6 +8,7 @@ import { config } from './config.js';
 import { initDatabase, sequelize } from './db.js';
 import { authRouter, ensureAdmin } from './auth.js';
 import { publicRouter, adminRouter } from './api.js';
+import { readUpload } from './uploads.js';
 import { seed } from './seed.js';
 import { robots, sitemap, page } from './seo.js';
 import { HttpError } from './validate.js';
@@ -28,9 +30,9 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       'img-src': ["'self'", 'data:', 'https:'],
-      'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-      'font-src': ["'self'", 'https://fonts.gstatic.com'],
-      'frame-src': ["'self'", 'https://res.cloudinary.com'],
+      'style-src': ["'self'", "'unsafe-inline'"],
+      'font-src': ["'self'"],
+      'frame-src': ["'self'"],
       'upgrade-insecure-requests': config.production ? [] : null,
     },
   },
@@ -72,13 +74,16 @@ app.use('/api/admin', adminRouter);
 app.use('/api', publicRouter);
 app.use('/api', (req, res, next) => next(new HttpError(404, 'Not found.')));
 
-app.get('/uploads/:name', (req, res, next) => {
-  res.sendFile(req.params.name, { root: config.uploadDir, maxAge: '30d', immutable: true }, (error) => {
-    if (error && !res.headersSent) next(new HttpError(404, 'Not found.'));
-  });
+app.get('/uploads/:name', async (req, res) => {
+  const file = await readUpload(req.params.name);
+  if (!file) throw new HttpError(404, 'Not found.');
+  // File names are never reused, so browsers and the CDN may keep them for a year.
+  res.set('Cache-Control', 'public, max-age=31536000, immutable').type(file.type).send(file.data);
 });
 app.get('/robots.txt', robots);
 app.get('/sitemap.xml', sitemap);
+// Built files carry a hash in their name, so they never change.
+app.use('/assets', express.static(path.join(config.clientDist, 'assets'), { maxAge: '1y', immutable: true }));
 app.use(express.static(config.clientDist, { index: false, maxAge: '1h' }));
 app.get(/.*/, page);
 

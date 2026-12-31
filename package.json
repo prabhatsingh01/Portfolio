@@ -5,6 +5,7 @@
     "install:all": "npm install && npm install --prefix server && npm install --prefix client --include=dev",
     "setup": "node server/src/setup.js",
     "admin": "node server/src/set-admin.js",
+    "migrate-files": "node server/src/migrate-files.js",
     "dev": "concurrently -k -n api,web \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "build": "npm run build --prefix client",
     "start": "npm start --prefix server",

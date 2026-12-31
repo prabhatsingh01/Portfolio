@@ -9,7 +9,6 @@
   "dependencies": {
     "@vercel/functions": "^4.0.10",
     "bcryptjs": "^3.0.3",
-    "cloudinary": "^2.12.1",
     "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",

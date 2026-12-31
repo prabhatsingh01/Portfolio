@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { models } from './db.js';
-import { allSettings } from './api.js';
+import { getSite } from './api.js';
 import { config } from './config.js';
 
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -39,14 +39,15 @@ export async function page(req, res) {
     console.error('Page template unavailable:', error.message);
     return res.status(503).type('text/plain').send('The website has not been built yet. Run "npm run build", or use "npm run dev".');
   }
-  let settings;
+  let site;
   try {
-    settings = await allSettings();
+    site = await getSite();
   } catch (error) {
     // Still deliver the app so it can show its own retry screen.
     console.error('Page metadata unavailable:', error.message);
     return res.type('html').send(html);
   }
+  const { settings } = site;
   const seo = settings.seo || {};
   let title = seo.title || settings.hero?.name || 'Portfolio';
   let description = seo.description || '';
@@ -74,5 +75,10 @@ export async function page(req, res) {
     req.path.startsWith('/admin') ? '<meta name="robots" content="noindex">' : '',
     settings.brand?.favicon ? `<link rel="icon" href="${escape(settings.brand.favicon)}">` : '',
   ].join('\n    ');
-  res.status(status).type('html').send(html.replace(/<!--seo-->[\s\S]*<!--\/seo-->/, () => tags));
+  // The content travels with the page, so the browser does not have to ask for it again.
+  const data = req.path.startsWith('/admin') ? ''
+    : `<script type="application/json" id="site-data">${JSON.stringify(site).replace(/</g, '\\u003c')}</script>`;
+  res.status(status).type('html').send(html
+    .replace(/<!--seo-->[\s\S]*<!--\/seo-->/, () => tags)
+    .replace('</body>', () => `${data}</body>`));
 }

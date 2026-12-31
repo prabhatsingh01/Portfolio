@@ -1,6 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { AnimatePresence, motion, useScroll } from 'framer-motion';
 import { ArrowLeft, ExternalLink, Menu, X } from 'lucide-react';
 import { Hero, SECTIONS, hasContent, categoriesOf } from '../components/Sections.jsx';
 import { Chips, Empty, GitHubIcon, LinkedInIcon } from '../components/ui.jsx';
@@ -9,11 +8,29 @@ const Markdown = lazy(() => import('../components/Markdown.jsx'));
 import { api } from '../lib/api.js';
 import { applyTheme } from '../lib/theme.js';
 
+// Reading progress under the header. Written straight to the element, so scrolling never re-renders.
+function ScrollProgress() {
+  const bar = useRef(null);
+  useEffect(() => {
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (bar.current) bar.current.style.transform = `scaleX(${max > 0 ? window.scrollY / max : 0})`;
+    };
+    const queue = () => { frame ||= requestAnimationFrame(paint); };
+    paint();
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', queue); window.removeEventListener('resize', queue); };
+  }, []);
+  return <div ref={bar} className="h-0.5 origin-left scale-x-0 bg-accent" />;
+}
+
 function Navbar({ data }) {
   const { settings } = data;
   const [open, setOpen] = useState(false);
   const { pathname, hash } = useLocation();
-  const { scrollYProgress } = useScroll();
   const { brand = {}, layout = {}, hero = {} } = settings;
   const links = [
     ...(layout.sections || []).filter((s) => s.visible && s.inNav && hasContent(s.id, data)).map((s) => ({ label: s.label, to: s.id === 'home' ? '/' : `/#${s.id}` })),
@@ -29,32 +46,31 @@ function Navbar({ data }) {
     ? <a key={l.label} className={className} href={l.href} onClick={() => setOpen(false)}>{l.label}</a>
     : <Link key={l.label} className={className} to={l.to} onClick={() => { setOpen(false); if (l.to === '/') window.scrollTo(0, 0); }}>{l.label}</Link>);
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-ink/10 bg-bg/90 backdrop-blur">
+    // Blur behind a sticky bar makes scrolling stutter on phones, so it is desktop only.
+    <header className="no-print sticky top-0 z-40 border-b border-ink/10 bg-bg md:bg-bg/90 md:backdrop-blur">
       <div className="wrap flex h-16 items-center justify-between gap-4">
-        <Link to="/" className="shrink-0 font-display text-xl font-extrabold" onClick={() => window.scrollTo(0, 0)}>
+        <Link to="/" className="min-w-0 truncate font-display text-lg font-extrabold sm:text-xl" onClick={() => window.scrollTo(0, 0)}>
           {brand.logo ? <img src={brand.logo} alt={hero.name} className="h-9 w-auto" /> : brand.logoText || hero.name}
         </Link>
         <nav className="hidden items-center gap-5 text-sm font-medium xl:flex" aria-label="Main">
           {links.map((l) => render(l, 'whitespace-nowrap text-ink/70 transition hover:text-accent'))}
         </nav>
-        <div className="flex items-center gap-2">
-          <Link to="/resume" className="btn-ghost !min-h-10 !px-4 !py-2">{settings.text.resumeButton}</Link>
-          <Link to="/#contact" className="btn-primary !min-h-10 !px-4 !py-2">{settings.text.hireMe}</Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link to="/resume" className="btn-ghost hidden !min-h-10 !px-4 !py-2 md:inline-flex">{settings.text.resumeButton}</Link>
+          <Link to="/#contact" className="btn-primary hidden !min-h-10 !px-4 !py-2 md:inline-flex">{settings.text.hireMe}</Link>
           <button className="icon-btn xl:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'}>
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
-      <motion.div className="h-0.5 origin-left bg-accent" style={{ scaleX: scrollYProgress }} />
-      <AnimatePresence>
-        {open && (
-          <motion.nav aria-label="Mobile" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden xl:hidden">
-            <div className="wrap grid max-h-[calc(100dvh-4.5rem)] gap-1 overflow-y-auto py-3 sm:grid-cols-2">
-              {links.map((l) => render(l, 'rounded-lg px-3 py-3 font-medium hover:bg-ink/5'))}
-            </div>
-          </motion.nav>
-        )}
-      </AnimatePresence>
+      <ScrollProgress />
+      {open && (
+        <nav aria-label="Mobile" className="rise xl:hidden">
+          <div className="wrap grid max-h-[calc(100dvh-4.5rem)] gap-1 overflow-y-auto py-3 sm:grid-cols-2">
+            {links.map((l) => render(l, 'rounded-lg px-3 py-3 font-medium hover:bg-ink/5'))}
+          </div>
+        </nav>
+      )}
     </header>
   );
 }
@@ -100,10 +116,10 @@ function Home({ data }) {
 }
 
 const Page = ({ back, backLabel, children }) => (
-  <motion.div className="wrap max-w-4xl py-10 sm:py-16" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+  <div className="rise wrap max-w-4xl py-10 sm:py-16">
     <Link to={back} className="no-print mb-8 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent"><ArrowLeft size={16} />{backLabel}</Link>
     {children}
-  </motion.div>
+  </div>
 );
 
 const DETAIL = [
@@ -165,8 +181,18 @@ function ResumePage({ data }) {
   return <Page back="/" backLabel="Home"><h1 className="no-print mb-6 text-3xl font-extrabold">{data.settings.text.resumeTitle}</h1><ResumeView data={data} /></Page>;
 }
 
+// The server puts the content into the page, so the first screen needs no extra request.
+// Read once: after this page view, the content is fetched again as usual.
+let preloaded = null;
+try {
+  preloaded = JSON.parse(document.getElementById('site-data').textContent);
+  applyTheme(preloaded.settings.brand);
+} catch { /* not there (development, or the database was unreachable) */ }
+
 export default function Site() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(preloaded);
+  const fresh = useRef(preloaded !== null);
+  useEffect(() => { preloaded = null; }, []);
   const [error, setError] = useState('');
   const { pathname, hash } = useLocation();
   const [attempt, setAttempt] = useState(0);
@@ -174,7 +200,8 @@ export default function Site() {
   // Refetch on navigation and when the tab regains focus, so admin edits appear without a redeploy.
   useEffect(() => {
     const load = () => api('/site').then((d) => { applyTheme(d.settings.brand); setData(d); setError(''); }).catch((e) => setError(e.message));
-    load();
+    if (fresh.current) fresh.current = false;
+    else load();
     window.addEventListener('focus', load);
     return () => window.removeEventListener('focus', load);
   }, [pathname, attempt]);

@@ -2,13 +2,11 @@ import { Router } from 'express';
 import { Op } from 'sequelize';
 import { rateLimit } from 'express-rate-limit';
 import path from 'node:path';
-import fs from 'node:fs';
-import { Readable } from 'node:stream';
 import { models, Setting, Message, Repo } from './db.js';
 import { resources, settings } from './schema.js';
 import { cleanRecord, slugify, HttpError, EMAIL } from './validate.js';
 import { requireAdmin } from './auth.js';
-import { receive, saveUpload } from './uploads.js';
+import { receive, saveUpload, readUpload } from './uploads.js';
 import { notifyAdmin } from './mail.js';
 import { background } from './background.js';
 import { syncRepos } from './github.js';
@@ -59,36 +57,31 @@ async function buildSite() {
   };
 }
 
-publicRouter.get('/site', async (req, res) => {
-  if (cache && Date.now() - cachedAt < CACHE_MS) return res.json(cache);
+export async function getSite() {
+  if (cache && Date.now() - cachedAt < CACHE_MS) return cache;
   const started = revision;
   try {
     const fresh = await buildSite();
     if (started === revision) { cache = fresh; cachedAt = Date.now(); }
-    res.json(fresh);
+    return fresh;
   } catch (error) {
     console.error('Could not load content:', error.message);
     if (!cache) throw new HttpError(503, 'The website is temporarily unavailable. Please try again shortly.');
-    res.json(cache);
+    return cache;
   }
-});
+}
+
+publicRouter.get('/site', async (req, res) => res.json(await getSite()));
 
 publicRouter.get('/resume/download', async (req, res) => {
   const resume = (await Setting.findByPk('resume'))?.value;
   if (!resume?.file) throw new HttpError(404, 'No resume has been uploaded yet.');
   const owner = (await Setting.findByPk('hero'))?.value?.name || 'Resume';
   const filename = `${slugify(owner) || 'resume'}-resume.pdf`;
-  if (resume.file.startsWith('/uploads/')) {
-    const file = path.join(config.uploadDir, path.basename(resume.file));
-    if (!fs.existsSync(file)) throw new HttpError(404, 'Resume file is missing. Please upload it again.');
-    return res.download(file, filename);
-  }
-  // Only proxy files that live in our own Cloudinary storage.
-  if (!resume.file.startsWith('https://res.cloudinary.com/')) return res.redirect(resume.file);
-  const remote = await fetch(resume.file, { signal: AbortSignal.timeout(15000) });
-  if (!remote.ok) throw new HttpError(502, 'The resume could not be fetched.');
-  res.attachment(filename);
-  Readable.fromWeb(remote.body).pipe(res);
+  if (!resume.file.startsWith('/uploads/')) return res.redirect(resume.file);
+  const file = await readUpload(path.basename(resume.file));
+  if (!file) throw new HttpError(404, 'Resume file is missing. Please upload it again.');
+  res.attachment(filename).type(file.type).send(file.data);
 });
 
 const contactLimiter = rateLimit({

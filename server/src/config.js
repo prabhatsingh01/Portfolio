@@ -40,7 +40,6 @@ export const config = {
     from: env.SMTP_FROM || env.SMTP_USER || '',
     to: env.NOTIFY_EMAIL || env.ADMIN_EMAIL || '',
   },
-  cloudinaryUrl: env.CLOUDINARY_URL || '',
   uploadDir: path.join(here, '..', 'uploads'),
   clientDist: path.join(here, '..', '..', 'client', 'dist'),
   // Set by the Vercel service binding in vercel.json: the internal address of the client service.

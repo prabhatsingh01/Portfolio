@@ -44,11 +44,16 @@
   -webkit-mask-image: radial-gradient(ellipse 80% 70% at 70% 20%, #000, transparent);
   mask-image: radial-gradient(ellipse 80% 70% at 70% 20%, #000, transparent);
 }
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .45s ease, transform .45s ease; }
+.reveal.is-shown { opacity: 1; transform: none; }
+.rise { animation: rise .4s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 .float { animation: float 6s ease-in-out infinite; }
 @keyframes float { 50% { transform: translateY(-10px); } }
 
 @media print {
   .no-print { display: none !important; }
+  .reveal, .rise { opacity: 1 !important; transform: none !important; animation: none !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   /* Printing from the home page keeps only the resume. */
   body.print-resume main > :not(#resume) { display: none !important; }

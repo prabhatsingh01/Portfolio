@@ -57,6 +57,13 @@ export const Message = sequelize.define('message', {
   emailStatus: { type: DataTypes.STRING, defaultValue: 'not_configured' },
 });
 
+// Uploaded images and PDFs are kept in the database, so they survive redeploys on any host.
+export const Upload = sequelize.define('upload', {
+  name: { type: DataTypes.STRING, primaryKey: true },
+  type: { type: DataTypes.STRING, allowNull: false },
+  data: { type: DataTypes.BLOB, allowNull: false },
+});
+
 export const Repo = sequelize.define('repo', {
   id: { type: DataTypes.BIGINT, primaryKey: true },
   name: DataTypes.STRING,

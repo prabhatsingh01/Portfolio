@@ -62,7 +62,6 @@ git push -u origin main
 | `DATABASE_SSL` | `true` |
 | `JWT_SECRET` | A new random string of 32+ characters |
 | `ADMIN_EMAIL` | Your admin email |
-| `CLOUDINARY_URL` | From your Cloudinary dashboard. Needed for uploads. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `NOTIFY_EMAIL` | For contact notifications and password reset |
 | `SITE_URL` | Only with a custom domain, for example `https://yourname.com` |
 
@@ -72,7 +71,8 @@ The admin account lives in the database. If the database is new, set `ADMIN_PASS
 
 Notes for Vercel:
 
-- Uploads are limited to 4 MB and need Cloudinary. On a free account, enable PDF delivery under Settings → Security.
+- Uploads are limited to 4 MB and are stored in your PostgreSQL database. No file storage service is needed.
+- If your database still points at files hosted elsewhere, run `npm run migrate-files` once to copy them in.
 - Request limits are counted per running instance, so they are looser than on a single server. The account lock after repeated wrong passwords is stored in the database and still applies.
 - After an admin change, visitors may see the previous content for up to 30 seconds.
 - `vercel.json` sets the region to `cle1` to sit next to a database in AWS us-east-2. Change it if your database is elsewhere.

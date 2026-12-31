@@ -45,7 +45,7 @@ const lines = [
   '',
   '# Email notifications (optional, see .env.example)',
   'SMTP_HOST=', 'SMTP_PORT=587', 'SMTP_USER=', 'SMTP_PASS=', `NOTIFY_EMAIL=${email}`,
-  '', '# File storage (optional)', 'CLOUDINARY_URL=', '',
+  '',
 ];
 fs.writeFileSync(envPath, lines.join('\n'), { mode: 0o600 });
 

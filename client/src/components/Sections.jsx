@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, CalendarCheck, Check, Circle, Clock, Code2, Database, Download, ExternalLink, FileText, GitFork, Globe, LayoutDashboard, Mail, MapPin, Phone, Search, Send, ServerCog, ShoppingCart, Smartphone, Star } from 'lucide-react';
 import { Chips, Empty, GitHubIcon, LinkedInIcon, Reveal, Section } from './ui.jsx';
 import { api } from '../lib/api.js';
@@ -14,8 +13,8 @@ export function Hero({ data }) {
   return (
     <section id="home" className="relative overflow-hidden">
       <div aria-hidden="true" className="hero-grid absolute inset-0" />
-      <div className="wrap relative grid items-center gap-12 py-12 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
-        <div>
+      <div className="wrap relative grid items-center gap-12 pb-12 pt-5 sm:pb-20 sm:pt-8 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+        <div className="min-w-0">
           {hero.availability && (
             <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-ink/10 bg-surface px-4 py-2 text-sm font-semibold shadow-sm">
               <span className="relative flex h-2.5 w-2.5"><span className="absolute h-full w-full animate-ping rounded-full bg-green-500 opacity-60" /><span className="relative h-2.5 w-2.5 rounded-full bg-green-500" /></span>
@@ -26,7 +25,7 @@ export function Hero({ data }) {
           <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-[3.5rem]" aria-label={hero.headline}>
             {words.map((word, i) => (
               <span key={i} aria-hidden="true">
-                <motion.span className={`inline-block ${i >= words.length - 2 ? 'text-accent' : ''}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}>{word}</motion.span>{' '}
+                <span className={`rise inline-block ${i >= words.length - 2 ? 'text-accent' : ''}`} style={{ animationDelay: `${i * 0.04}s` }}>{word}</span>{' '}
               </span>
             ))}
           </h1>
@@ -44,16 +43,16 @@ export function Hero({ data }) {
             {social.linkedin && <a className="btn-ghost" href={social.linkedin} target="_blank" rel="noreferrer"><LinkedInIcon />{t.linkedinButton}</a>}
           </div>
         </div>
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2 }}>
+        <div className="rise min-w-0">
           {hero.photo ? (
-            <img src={hero.photo} alt={hero.name} className="mx-auto aspect-square w-full max-w-sm rounded-[2rem] border border-ink/10 bg-surface object-cover p-3 shadow-2xl shadow-ink/10" />
+            <img src={hero.photo} alt={hero.name} fetchPriority="high" className="mx-auto aspect-square w-full max-w-sm rounded-[2rem] border border-ink/10 bg-surface object-cover p-3 shadow-2xl shadow-ink/10" />
           ) : shots.length ? (
             <div className="relative mx-auto max-w-xl pb-14 sm:pb-20">
-              <BrowserFrame project={shots[0]} className="relative w-[92%]" />
+              <BrowserFrame project={shots[0]} priority className="relative w-[92%]" />
               {shots[1] && <BrowserFrame project={shots[1]} className="float absolute bottom-0 right-0 w-[62%]" />}
             </div>
           ) : null}
-        </motion.div>
+        </div>
       </div>
       {!!live.length && (
         <div className="relative border-y border-ink/10 bg-surface">
@@ -69,10 +68,10 @@ export function Hero({ data }) {
   );
 }
 
-const BrowserFrame = ({ project, className }) => (
+const BrowserFrame = ({ project, className, priority }) => (
   <Link to={`/projects/${project.slug}`} className={`block overflow-hidden rounded-xl border border-ink/10 bg-surface shadow-2xl shadow-ink/15 transition hover:border-accent ${className}`}>
     <span className="flex gap-1.5 border-b border-ink/10 px-3 py-2" aria-hidden="true">{[0, 1, 2].map((i) => <span key={i} className="h-2 w-2 rounded-full bg-ink/15" />)}</span>
-    <img src={project.image} alt={project.title} className="aspect-[16/10] w-full object-cover object-top" />
+    <img src={project.image} alt={project.title} width="640" height="400" decoding="async" fetchPriority={priority ? 'high' : 'low'} className="aspect-[16/10] h-auto w-full object-cover object-top" />
   </Link>
 );
 
@@ -208,7 +207,7 @@ function ProjectCard({ project: p, text: t }) {
     <article className="card card-hover group flex h-full flex-col overflow-hidden !p-0">
       <Link to={`/projects/${p.slug}`} className="block aspect-[16/10] overflow-hidden bg-ink/5" tabIndex={-1} aria-hidden="true">
         {p.image
-          ? <img src={p.image} alt="" loading="lazy" className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105" />
+          ? <img src={p.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105" />
           : <span className="flex h-full items-center justify-center font-display text-4xl font-bold text-ink/25">{p.title.slice(0, 2)}</span>}
       </Link>
       <div className="flex flex-1 flex-col p-5">
@@ -242,10 +241,10 @@ function Projects({ data, title }) {
   return (
     <Section id="projects" eyebrow={title} title={t.projectsTitle}>
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter by category">
           {[['all', t.catAll], ...Object.entries(CATEGORIES)].map(([key, label]) => (
             <button key={key} onClick={() => setCategory(key)} aria-pressed={category === key}
-              className={`btn !px-4 ${category === key ? 'bg-ink text-bg' : 'border border-ink/15 bg-surface hover:border-accent'}`}>
+              className={`btn shrink-0 !px-4 ${category === key ? 'bg-ink text-bg' : 'border border-ink/15 bg-surface hover:border-accent'}`}>
               {label} <span className="text-xs opacity-60">{key === 'all' ? data.projects.length : data.projects.filter((p) => p.category === key).length}</span>
             </button>
           ))}
@@ -258,7 +257,7 @@ function Projects({ data, title }) {
       </div>
       {!list.length && <Empty>{t.noProjects}</Empty>}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((p) => <motion.div key={p.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }}><ProjectCard project={p} text={t} /></motion.div>)}
+        {list.map((p) => <div key={p.id} className="rise min-w-0"><ProjectCard project={p} text={t} /></div>)}
       </div>
     </Section>
   );

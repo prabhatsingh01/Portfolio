@@ -1,16 +1,30 @@
-import { motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
 
-export const Reveal = ({ children, delay = 0, className }) => (
-  <motion.div className={className} initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true, margin: '0px 0px -40px 0px' }} transition={{ duration: 0.45, delay }}>
-    {children}
-  </motion.div>
-);
+// Fades a block in the first time it is scrolled into view.
+export function Reveal({ children, delay = 0, className = '' }) {
+  const ref = useRef(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!window.IntersectionObserver) return setShown(true);
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setShown(true);
+      observer.disconnect();
+    }, { rootMargin: '0px 0px -40px 0px' });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={`reveal ${shown ? 'is-shown' : ''} ${className}`} style={{ transitionDelay: `${delay}s` }}>
+      {children}
+    </div>
+  );
+}
 
 export const Section = ({ id, eyebrow, title, children }) => (
-  <section id={id} className="border-t border-ink/5 py-16 sm:py-24">
+  <section id={id} className="border-t border-ink/5 py-12 sm:py-24">
     <div className="wrap">
-      <Reveal className="mb-10 sm:mb-12">
+      <Reveal className="mb-8 sm:mb-12">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[.2em] text-accent">{eyebrow}</p>
         <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">{title}</h2>
       </Reveal>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Award, BookOpen, Briefcase, Code2, ExternalLink, FolderKanban, Footprints, GraduationCap, Inbox, LayoutDashboard, LogOut, Menu, RefreshCw, Search, Settings2, Sparkles, UserCog, Wrench, X } from 'lucide-react';
+import { MotionConfig } from 'framer-motion';
 import Auth, { PasswordInput } from './Auth.jsx';
 import Dashboard from './Dashboard.jsx';
 import Resource, { Editor } from './Resource.jsx';
@@ -252,8 +253,10 @@ export default function Admin() {
   if (admin === undefined) return <p className="p-10 text-center">Loading…</p>;
   if (!admin) return <Auth onLogin={setAdmin} />;
   return (
-    <FeedbackProvider>
-      <Shell admin={admin} onLogout={() => api('/auth/logout', { method: 'POST' }).finally(() => setAdmin(null))} />
-    </FeedbackProvider>
+    <MotionConfig reducedMotion="user">
+      <FeedbackProvider>
+        <Shell admin={admin} onLogout={() => api('/auth/logout', { method: 'POST' }).finally(() => setAdmin(null))} />
+      </FeedbackProvider>
+    </MotionConfig>
   );
 }

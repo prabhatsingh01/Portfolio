@@ -3,11 +3,9 @@ import sharp from 'sharp';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { v2 as cloudinary } from 'cloudinary';
 import { config } from './config.js';
+import { Upload } from './db.js';
 import { HttpError } from './validate.js';
-
-if (config.cloudinaryUrl) cloudinary.config({ secure: true });
 
 export const receive = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxUploadMb * 1024 * 1024, files: 1, fields: 0, parts: 2 } }).single('file');
 
@@ -23,23 +21,26 @@ function sniff(buffer) {
   return null;
 }
 
+export const TYPES = { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', ico: 'image/x-icon' };
+const NAME = /^[\w-]+\.(pdf|jpg|png|gif|webp|ico)$/;
+
 async function store(buffer, ext) {
   const name = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
-  if (config.cloudinaryUrl) {
-    const resourceType = ext === 'pdf' || ext === 'ico' ? 'raw' : 'image';
-    const result = await new Promise((resolve, reject) => {
-      cloudinary.uploader
-        .upload_stream({ folder: 'portfolio', resource_type: resourceType, public_id: resourceType === 'raw' ? name : name.replace(/\.\w+$/, '') },
-          (error, out) => (error ? reject(error) : resolve(out)))
-        .end(buffer);
-    });
-    return result.secure_url;
-  }
-  // Vercel has no permanent disk.
-  if (config.vercel) throw new HttpError(400, 'Uploads need file storage. Add CLOUDINARY_URL in the Vercel project settings and redeploy.');
-  await fs.mkdir(config.uploadDir, { recursive: true });
-  await fs.writeFile(path.join(config.uploadDir, name), buffer);
+  await Upload.create({ name, type: TYPES[ext], data: buffer });
   return `/uploads/${name}`;
+}
+
+// A file from the database, or one of the images that ship with the code (server/uploads).
+export async function readUpload(name) {
+  if (!NAME.test(name)) return null;
+  const row = await Upload.findByPk(name);
+  if (row) return { type: row.type, data: row.data };
+  try {
+    return { type: TYPES[name.split('.').pop()], data: await fs.readFile(path.join(config.uploadDir, name)) };
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
 }
 
 export async function saveUpload(file) {
