@@ -8,8 +8,7 @@
     "dev": "concurrently -k -n api,web \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "build": "npm run build --prefix client",
     "start": "npm start --prefix server",
-    "test": "node server/test/smoke.mjs",
-    "build:vercel": "npm run build && node scripts/vercel-build.js"
+    "test": "node server/test/smoke.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

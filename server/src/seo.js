@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { models } from './db.js';
 import { allSettings } from './api.js';
 import { config } from './config.js';
@@ -18,12 +19,24 @@ export async function sitemap(req, res) {
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>`);
 }
 
+// The built index.html: from the client service on Vercel, from disk everywhere else.
+let remoteTemplate;
+async function readTemplate() {
+  if (!config.clientUrl) return fs.readFile(path.join(config.clientDist, 'index.html'), 'utf8');
+  if (remoteTemplate) return remoteTemplate;
+  const response = await fetch(new URL('index.html', config.clientUrl), { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error(`The client service answered ${response.status}.`);
+  remoteTemplate = await response.text();
+  return remoteTemplate;
+}
+
 // Serves the single-page app with per-route meta tags so link previews and crawlers see real content.
 export async function page(req, res) {
   let html;
   try {
-    html = await fs.readFile(config.pageTemplate, 'utf8');
-  } catch {
+    html = await readTemplate();
+  } catch (error) {
+    console.error('Page template unavailable:', error.message);
     return res.status(503).type('text/plain').send('The website has not been built yet. Run "npm run build", or use "npm run dev".');
   }
   let settings;

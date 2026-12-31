@@ -43,6 +43,6 @@ export const config = {
   cloudinaryUrl: env.CLOUDINARY_URL || '',
   uploadDir: path.join(here, '..', 'uploads'),
   clientDist: path.join(here, '..', '..', 'client', 'dist'),
-  // On Vercel the build moves index.html here so that pages get their meta tags from the function.
-  pageTemplate: vercel ? path.join(here, '..', 'page.html') : path.join(here, '..', '..', 'client', 'dist', 'index.html'),
+  // Set by the Vercel service binding in vercel.json: the internal address of the client service.
+  clientUrl: env.CLIENT_URL || '',
 };

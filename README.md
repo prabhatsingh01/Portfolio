@@ -53,7 +53,7 @@ git push -u origin main
 
 ## Deploy on Vercel
 
-1. On vercel.com choose **Add New → Project** and import the repository. Leave the build settings as they are; `vercel.json` provides them.
+1. On vercel.com choose **Add New → Project** and import the repository. `vercel.json` defines two [services](https://vercel.com/docs/services) (Beta): `client` (the Vite site, public only under `/assets/`) and `server` (Express: pages, API, uploads). `server` reads the built page from `client` through a binding that sets `CLIENT_URL`; do not set that variable yourself.
 2. Add these environment variables before deploying:
 
 | Name | Value |
@@ -76,6 +76,7 @@ Notes for Vercel:
 - Request limits are counted per running instance, so they are looser than on a single server. The account lock after repeated wrong passwords is stored in the database and still applies.
 - After an admin change, visitors may see the previous content for up to 30 seconds.
 - `vercel.json` sets the region to `cle1` to sit next to a database in AWS us-east-2. Change it if your database is elsewhere.
+- To run both services locally the way Vercel does: `vercel dev -L` (needs the Vercel CLI).
 
 The same code also runs as a normal Node server (Render, Railway, VPS): build with `npm run install:all && npm run build`, start with `npm start`, and set `NODE_ENV=production` and `SITE_URL`.
 

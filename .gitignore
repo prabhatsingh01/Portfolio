@@ -6,7 +6,6 @@ client/dist/
 !.env.example
 server/uploads/*
 !server/uploads/seed-*
-server/page.html
 .vercel/
 .claude/
 *.log

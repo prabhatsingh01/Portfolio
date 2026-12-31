@@ -72,7 +72,11 @@ app.use('/api/admin', adminRouter);
 app.use('/api', publicRouter);
 app.use('/api', (req, res, next) => next(new HttpError(404, 'Not found.')));
 
-app.use('/uploads', express.static(config.uploadDir, { maxAge: '30d', immutable: true, fallthrough: false }));
+app.get('/uploads/:name', (req, res, next) => {
+  res.sendFile(req.params.name, { root: config.uploadDir, maxAge: '30d', immutable: true }, (error) => {
+    if (error && !res.headersSent) next(new HttpError(404, 'Not found.'));
+  });
+});
 app.get('/robots.txt', robots);
 app.get('/sitemap.xml', sitemap);
 app.use(express.static(config.clientDist, { index: false, maxAge: '1h' }));
