@@ -1,0 +1,221 @@
+// Single source of truth: database columns, server validation and the admin forms
+// are all generated from these definitions.
+const f = (name, type = 'text', extra = {}) => ({ name, type, label: extra.label || labelOf(name), ...extra });
+const labelOf = (n) => n.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+
+const order = f('order', 'number', { label: 'Display order', default: 0 });
+const published = f('published', 'boolean', { default: true, label: 'Visible on website' });
+const STUDY = { showFor: ['datascience', 'ml'] };
+const ML = { showFor: ['ml'] };
+const DS = { showFor: ['datascience'] };
+
+export const resources = {
+  services: {
+    label: 'Services', titleField: 'title',
+    fields: [
+      f('title', 'text', { required: true }),
+      f('icon', 'select', { options: [['globe', 'Globe'], ['calendar', 'Calendar'], ['dashboard', 'Dashboard'], ['server', 'Server'], ['code', 'Code'], ['database', 'Database'], ['phone', 'Phone'], ['cart', 'Shopping cart']], default: 'globe' }),
+      f('description', 'textarea'),
+      f('points', 'list', { label: 'What is included' }),
+      published, order,
+    ],
+  },
+  projects: {
+    label: 'Projects', titleField: 'title', slugFrom: 'title',
+    fields: [
+      f('title', 'text', { required: true }),
+      f('category', 'select', { options: [['fullstack', 'Full-Stack'], ['datascience', 'Data Science'], ['ml', 'Machine Learning']], default: 'fullstack' }),
+      f('slug', 'text', { help: 'Leave empty to generate from the title.' }),
+      f('summary', 'textarea', { help: 'Short text shown on the project card.' }),
+      f('description', 'markdown'),
+      f('image', 'image', { label: 'Cover image' }),
+      f('images', 'images', { label: 'Gallery / visualizations' }),
+      f('tech', 'list', { label: 'Technology stack / tools' }),
+      f('features', 'list', { label: 'Main features' }),
+      f('githubUrl', 'url', { label: 'GitHub repository' }),
+      f('liveUrl', 'url', { label: 'Live demo' }),
+      f('repoName', 'text', { label: 'Linked GitHub repo name', help: 'Shows live stars and forks from the synced repository.' }),
+      f('problem', 'textarea', { label: 'Problem statement', ...STUDY }),
+      f('dataset', 'textarea', { label: 'Dataset information', ...STUDY }),
+      f('datasetUrl', 'url', { label: 'Dataset source URL', ...STUDY }),
+      f('cleaning', 'textarea', { label: 'Data cleaning process', ...DS }),
+      f('methodology', 'textarea', { label: 'Analysis methodology', ...DS }),
+      f('insights', 'textarea', { label: 'Important insights', ...DS }),
+      f('algorithm', 'textarea', { label: 'ML algorithm', ...ML }),
+      f('preprocessing', 'textarea', { label: 'Data preprocessing', ...ML }),
+      f('featureEngineering', 'textarea', ML),
+      f('training', 'textarea', { label: 'Model training', ...ML }),
+      f('metrics', 'textarea', { label: 'Evaluation metrics', ...ML }),
+      f('performance', 'textarea', { label: 'Model performance', help: 'Only enter figures you have actually measured.', ...ML }),
+      f('results', 'textarea', { label: 'Results and conclusions', ...STUDY }),
+      f('featured', 'boolean', { default: false }),
+      published, order,
+    ],
+  },
+  skills: {
+    label: 'Skills', titleField: 'name',
+    fields: [
+      f('name', 'text', { required: true }),
+      f('category', 'text', { required: true, suggestions: ['Programming Languages', 'Full-Stack Development', 'Databases', 'Data Science & Machine Learning', 'Tools & Platforms', 'Blockchain'] }),
+      f('description', 'textarea'),
+      f('level', 'select', { options: [['proficient', 'Proficient'], ['learning', 'Learning']], default: 'proficient' }),
+      published, order,
+    ],
+  },
+  experience: {
+    label: 'Experience', titleField: 'title',
+    fields: [
+      f('company', 'text', { required: true, label: 'Company name' }),
+      f('title', 'text', { required: true, label: 'Job title' }),
+      f('employmentType', 'select', { options: ['Internship', 'Full-time', 'Part-time', 'Freelance', 'Contract'].map((x) => [x, x]), default: 'Internship' }),
+      f('startDate', 'text', { help: 'For example: Jun 2025' }),
+      f('endDate', 'text', { help: 'Leave empty for a current role.' }),
+      f('responsibilities', 'list'),
+      f('tech', 'list', { label: 'Technologies used' }),
+      f('achievements', 'list'),
+      published, order,
+    ],
+  },
+  education: {
+    label: 'Education', titleField: 'degree',
+    fields: [
+      f('degree', 'text', { required: true, label: 'Qualification' }),
+      f('institution', 'text', { required: true }),
+      f('startDate'), f('endDate'), f('grade'),
+      f('description', 'textarea'),
+      f('credentialUrl', 'url'),
+      f('file', 'file', { label: 'Certificate (image or PDF)' }),
+      published, order,
+    ],
+  },
+  certifications: {
+    label: 'Certifications', titleField: 'title',
+    fields: [
+      f('title', 'text', { required: true }),
+      f('provider', 'text', { label: 'Certification provider' }),
+      f('category', 'select', { options: ['Data Science', 'Python', 'Machine Learning', 'Web Development', 'Technical Course'].map((x) => [x, x]), default: 'Technical Course' }),
+      f('date'),
+      f('credentialUrl', 'url'),
+      f('file', 'file', { label: 'Certificate (image or PDF)' }),
+      published, order,
+    ],
+  },
+  learning: {
+    label: 'Learning Journey', titleField: 'topic',
+    fields: [
+      f('topic', 'text', { required: true }),
+      f('category', 'text', { suggestions: ['Foundations', 'Data Analysis', 'Machine Learning', 'Practice'] }),
+      f('status', 'select', { options: [['completed', 'Completed'], ['current', 'Currently learning'], ['upcoming', 'Upcoming']], default: 'upcoming' }),
+      f('completedOn', 'text', { label: 'Completion date' }),
+      f('description', 'textarea'),
+      published, order,
+    ],
+  },
+  timeline: {
+    label: 'Journey Timeline', titleField: 'title',
+    fields: [
+      f('period', 'text', { help: 'For example: 2025' }),
+      f('title', 'text', { required: true }),
+      f('description', 'textarea'),
+      published, order,
+    ],
+  },
+};
+
+export const settings = {
+  text: {
+    label: 'Website Wording', fields: [
+      f("greeting", 'text', { label: "Hero greeting (before your name)", default: "Hello, I’m" }),
+      f("liveSites", 'text', { label: "Live websites strip label", default: "Live websites I’ve built" }),
+      f("linkedinButton", 'text', { label: "LinkedIn button", default: "Connect on LinkedIn" }),
+      f("hireMe", 'text', { label: "Menu “Hire me” button", default: "Hire me" }),
+      f("resumeButton", 'text', { label: "Menu resume button", default: "Resume" }),
+      f("servicesTitle", 'text', { label: "Services heading", default: "What I can build for you" }),
+      f("enquire", 'text', { label: "Service card link", default: "Enquire" }),
+      f("projectsTitle", 'text', { label: "Projects heading", default: "Selected work" }),
+      f("catAll", 'text', { label: "Project filter: all", default: "All" }),
+      f("catFullstack", 'text', { label: "Project category: full-stack", default: "Full-Stack" }),
+      f("catDatascience", 'text', { label: "Project category: data science", default: "Data Science" }),
+      f("catMl", 'text', { label: "Project category: machine learning", default: "Machine Learning" }),
+      f("searchProjects", 'text', { label: "Project search hint", default: "Search projects or technology" }),
+      f("noProjects", 'text', { label: "No matching projects message", default: "Projects will be added soon." }),
+      f("featured", 'text', { label: "Featured badge", default: "Featured" }),
+      f("details", 'text', { label: "Project “Details” link", default: "Details" }),
+      f("code", 'text', { label: "Project “Code” link", default: "Code" }),
+      f("live", 'text', { label: "Project “Live” link", default: "Live" }),
+      f("allProjects", 'text', { label: "Back to projects link", default: "All projects" }),
+      f("liveDemo", 'text', { label: "Live demo button", default: "Live demo" }),
+      f("repository", 'text', { label: "Repository button", default: "GitHub repository" }),
+      f("mainFeatures", 'text', { label: "Main features heading", default: "Main features" }),
+      f("journeyTitle", 'text', { label: "Journey timeline heading", default: "Professional journey" }),
+      f("skillsTitle", 'text', { label: "Skills heading", default: "Technologies I work with" }),
+      f("experienceTitle", 'text', { label: "Experience heading", default: "Professional experience" }),
+      f("educationTitle", 'text', { label: "Education heading", default: "Academic qualifications" }),
+      f("certificationsTitle", 'text', { label: "Certifications heading", default: "Courses and certifications" }),
+      f("learningEyebrow", 'text', { label: "Learning small label", default: "Learning roadmap" }),
+      f("learningTitle", 'text', { label: "Learning heading", default: "My Journey into Data Science & Machine Learning" }),
+      f("statusCompleted", 'text', { label: "Learning: completed", default: "Completed" }),
+      f("statusCurrent", 'text', { label: "Learning: current", default: "Currently learning" }),
+      f("statusUpcoming", 'text', { label: "Learning: upcoming", default: "Upcoming" }),
+      f("githubTitle", 'text', { label: "GitHub heading", default: "Repositories" }),
+      f("resumeTitle", 'text', { label: "Resume heading", default: "My resume" }),
+      f("resumeProfile", 'text', { label: "Resume: profile heading", default: "Profile" }),
+      f("resumeExperience", 'text', { label: "Resume: experience heading", default: "Experience" }),
+      f("resumeProjects", 'text', { label: "Resume: projects heading", default: "Selected projects" }),
+      f("resumeSkills", 'text', { label: "Resume: skills heading", default: "Skills" }),
+      f("resumeEducation", 'text', { label: "Resume: education heading", default: "Education" }),
+      f("resumeCertifications", 'text', { label: "Resume: certifications heading", default: "Certifications" }),
+      f("downloadPdf", 'text', { label: "Download PDF button", default: "Download PDF" }),
+      f("viewPdf", 'text', { label: "View PDF button", default: "View PDF" }),
+      f("printResume", 'text', { label: "Print resume button", default: "Print or save as PDF" }),
+      f("formName", 'text', { label: "Contact form: name", default: "Name" }),
+      f("formEmail", 'text', { label: "Contact form: email", default: "Email" }),
+      f("formNeed", 'text', { label: "Contact form: need", default: "What do you need?" }),
+      f("formSubject", 'text', { label: "Contact form: subject", default: "Subject" }),
+      f("formMessage", 'text', { label: "Contact form: message", default: "Message" }),
+      f("formSend", 'text', { label: "Contact form: send button", default: "Send message" }),
+      f("formSuccess", 'text', { label: "Contact form: success message", default: "Thank you. Your message has been sent." }),
+      f("notFound", 'text', { label: "Page not found message", default: "Page not found" }),
+      f("goHome", 'text', { label: "Go home button", default: "Go home" }),
+    ],
+  },
+  hero: {
+    label: 'Hero', fields: [
+      f('name'), f('headline', 'textarea'),
+      f('designation', 'text', { label: 'Professional designation', help: 'Separate roles with |' }),
+      f('intro', 'textarea'),
+      f('photo', 'image', { label: 'Profile picture', help: 'Until you upload one, screenshots of your featured projects are shown.' }),
+      f('availability', 'text', { label: 'Availability badge', help: 'Leave empty to hide it.' }),
+      f('workLabel', 'text', { label: '“View work” button text' }),
+      f('resumeLabel', 'text', { label: 'Resume button text' }),
+      f('contactLabel', 'text', { label: 'Contact button text' }),
+    ],
+  },
+  about: {
+    label: 'About Me', fields: [
+      f('heading'), f('intro', 'textarea'),
+      f('devTitle', 'text', { label: 'First interest title' }), f('devPoints', 'list', { label: 'First interest points' }),
+      f('dataTitle', 'text', { label: 'Second interest title' }), f('dataPoints', 'list', { label: 'Second interest points' }),
+    ],
+  },
+  process: {
+    label: 'How I Work', fields: [f('heading'), f('steps', 'list', { help: 'One step per line, written as "Title: description".' })],
+  },
+  cta: { label: 'Call to Action', fields: [f('heading'), f('text', 'textarea'), f('button', 'text', { label: 'Button text' })] },
+  contact: { label: 'Contact Details', fields: [f('heading'), f('text', 'textarea'), f('email'), f('phone'), f('location')] },
+  social: {
+    label: 'Social Links', fields: [f('github', 'url', { label: 'GitHub' }), f('linkedin', 'url', { label: 'LinkedIn' }), f('twitter', 'url', { label: 'X / Twitter' }), f('kaggle', 'url'), f('website', 'url'), f('githubUser', 'text', { label: 'GitHub username to sync', help: 'Used by the GitHub page. Leave empty to use the server default.' })],
+  },
+  resume: { label: 'Resume', fields: [f('file', 'file', { label: 'Resume PDF', accept: 'application/pdf' }), f('note', 'textarea')] },
+  seo: {
+    label: 'SEO', fields: [f('title'), f('description', 'textarea'), f('keywords'), f('image', 'image', { label: 'Social share image' })],
+  },
+  brand: {
+    label: 'Branding & Theme', fields: [
+      f('logoText'), f('logo', 'image', { label: 'Logo image' }), f('favicon', 'image'),
+      f('background', 'color'), f('surface', 'color', { label: 'Card background' }), f('ink', 'color', { label: 'Text colour' }), f('accent', 'color'),
+    ],
+  },
+  layout: { label: 'Navigation & Sections', fields: [f('sections', 'sections'), f('links', 'links', { label: 'Extra menu links' })] },
+  footer: { label: 'Footer', fields: [f('text', 'textarea'), f('copyright')] },
+};

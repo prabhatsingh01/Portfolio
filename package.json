@@ -1,0 +1,21 @@
+{
+  "name": "prabhat-portfolio",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client --include=dev",
+    "setup": "node server/src/setup.js",
+    "admin": "node server/src/set-admin.js",
+    "dev": "concurrently -k -n api,web \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "test": "node server/test/smoke.mjs",
+    "build:vercel": "npm run build && node scripts/vercel-build.js"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  }
+}
